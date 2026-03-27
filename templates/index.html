@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salary Prediction System</title>
+    <script>
+        // Tailwind CDN: allow `dark:` variants driven by a `dark` class on <html>.
+        window.tailwind = window.tailwind || {};
+        // Set both locations to make sure the CDN picks it up.
+        window.tailwind.config = { darkMode: "class" };
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root { color-scheme: light dark; }
+        body {
+            background:
+                radial-gradient(900px circle at 10% 0%, rgba(99, 102, 241, 0.22), transparent 45%),
+                radial-gradient(800px circle at 90% 20%, rgba(124, 58, 237, 0.20), transparent 45%),
+                radial-gradient(600px circle at 50% 110%, rgba(16, 185, 129, 0.10), transparent 55%),
+                linear-gradient(180deg, #f1f5f9 0%, #f8fafc 100%);
+            transition: background 200ms ease-out, color 200ms ease-out;
+        }
+        html.dark body {
+            background:
+                radial-gradient(900px circle at 10% 0%, rgba(99, 102, 241, 0.25), transparent 45%),
+                radial-gradient(800px circle at 90% 20%, rgba(124, 58, 237, 0.23), transparent 45%),
+                radial-gradient(600px circle at 50% 110%, rgba(16, 185, 129, 0.12), transparent 55%),
+                linear-gradient(180deg, #0f172a 0%, #070a12 100%);
+        }
+        /* Hard readability override for Light theme */
+        html:not(.dark) select,
+        html:not(.dark) option,
+        html:not(.dark) input {
+            color: #000 !important;
+        }
+        html:not(.dark) h1,
+        html:not(.dark) h2,
+        html:not(.dark) h3,
+        html:not(.dark) p,
+        html:not(.dark) label,
+        html:not(.dark) legend,
+        html:not(.dark) span,
+        html:not(.dark) button,
+        html:not(.dark) div {
+            color: #000 !important;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        html.dark .glass {
+            background: rgba(15, 23, 42, 0.60);
+        }
+        .fade-in { animation: fadeIn 220ms ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        .spinner {
+            width: 18px; height: 18px;
+            border-radius: 9999px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: rgba(255, 255, 255, 0.95);
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen text-black dark:text-slate-200">
+    <div class="max-w-5xl mx-auto px-6 py-10">
+        <header class="mb-8">
+            <div class="flex items-start md:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-black dark:text-slate-100">AI Salary Prediction System</h1>
+                    <p class="mt-2 text-black dark:text-slate-300">Predict expected salary using role profile, education, experience, and skills.</p>
+                </div>
+
+                <div class="shrink-0">
+                    <label for="themeSelect" class="block text-sm font-medium text-black dark:text-slate-300 mb-1">Theme</label>
+                    <select id="themeSelect"
+                        class="rounded-lg border border-slate-300 bg-white/70 text-black dark:bg-slate-900/40 dark:border-slate-700 dark:text-slate-100 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/60">
+                        <option value="system">System</option>
+                        <option value="light">Light</option>
+                        <option value="dark">Dark</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <section class="lg:col-span-2 glass rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800/70 p-6 fade-in">
+                <form id="salaryForm" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Job Title</label>
+                            <select id="job_title" class="w-full rounded-lg border-slate-300 bg-white/80 text-black dark:bg-slate-900/40 dark:text-slate-100 dark:border-slate-700 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                {% for job in job_titles %}
+                                <option value="{{ job }}">{{ job }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Education</label>
+                            <select id="education" class="w-full rounded-lg border-slate-300 bg-white/80 text-black dark:bg-slate-900/40 dark:text-slate-100 dark:border-slate-700 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                {% for edu in educations %}
+                                <option value="{{ edu }}">{{ edu }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Years of Experience</label>
+                            <input id="years_exp" type="number" min="0" max="60" step="0.5" value="2" class="w-full rounded-lg border-slate-300 bg-white/80 text-black dark:bg-slate-900/40 dark:text-slate-100 dark:border-slate-700 focus:border-indigo-500 focus:ring-indigo-500" required />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Experience Level</label>
+                            <select id="experience_level" class="w-full rounded-lg border-slate-300 bg-white/80 text-black dark:bg-slate-900/40 dark:text-slate-100 dark:border-slate-700 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                {% for level in experience_levels %}
+                                <option value="{{ level }}" {% if level == defaults.experience_level %}selected{% endif %}>{{ level }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Company Type</label>
+                            <select id="company_type" class="w-full rounded-lg border-slate-300 bg-white/80 text-black dark:bg-slate-900/40 dark:text-slate-100 dark:border-slate-700 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                {% for c in company_types %}
+                                <option value="{{ c }}" {% if c == defaults.company_type %}selected{% endif %}>{{ c }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Country</label>
+                            <select id="country" class="w-full rounded-lg border-slate-300 bg-white/80 text-black dark:bg-slate-900/40 dark:text-slate-100 dark:border-slate-700 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                {% for c in countries %}
+                                <option value="{{ c }}" {% if c == defaults.country %}selected{% endif %}>{{ c }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Remote Type</label>
+                            <select id="remote_type" class="w-full rounded-lg border-slate-300 bg-white/80 text-black dark:bg-slate-900/40 dark:text-slate-100 dark:border-slate-700 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                {% for r in remote_types %}
+                                <option value="{{ r }}" {% if r == defaults.remote_type %}selected{% endif %}>{{ r }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <fieldset>
+                        <legend class="text-sm font-medium mb-3 text-slate-900 dark:text-slate-100">Skills</legend>
+                        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                            <label class="flex items-center gap-2 p-3 rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-800/70 dark:bg-slate-900/25">
+                                <input id="skills_python" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-sm">Python</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-3 rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-800/70 dark:bg-slate-900/25">
+                                <input id="skills_sql" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-sm">SQL</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-3 rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-800/70 dark:bg-slate-900/25">
+                                <input id="skills_ml" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-sm">ML</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-3 rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-800/70 dark:bg-slate-900/25">
+                                <input id="skills_deep" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-sm">Deep Learning</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-3 rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-800/70 dark:bg-slate-900/25">
+                                <input id="skills_cloud" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-sm">Cloud</span>
+                            </label>
+                        </div>
+                        <p id="skillHint" class="mt-3 text-xs text-slate-600 dark:text-slate-300">Tip: select at least 1 skill for best predictions.</p>
+                    </fieldset>
+
+                    <button id="submitBtn" type="submit" class="w-full md:w-auto inline-flex items-center justify-center rounded-lg bg-indigo-600 px-6 py-3 text-white font-medium hover:bg-indigo-700 transition-colors disabled:opacity-70 disabled:cursor-not-allowed">
+                        Predict Salary
+                    </button>
+                </form>
+            </section>
+
+            <aside class="bg-gradient-to-br from-indigo-100 to-violet-100 dark:from-indigo-600 dark:to-violet-600 rounded-2xl shadow-md p-6 text-slate-900 dark:text-white border border-indigo-200/70 dark:border-transparent">
+                <p class="text-sm uppercase tracking-wide text-black dark:text-indigo-100">Prediction</p>
+                <div id="resultCard" class="mt-4 fade-in">
+                    <p class="text-black dark:text-indigo-100 text-sm">Fill the form and click <span class="font-semibold">Predict Salary</span>.</p>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById("salaryForm");
+        const resultCard = document.getElementById("resultCard");
+        const submitBtn = document.getElementById("submitBtn");
+        const skillHint = document.getElementById("skillHint");
+        const themeSelect = document.getElementById("themeSelect");
+
+        function systemPrefersDark() {
+            return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        }
+
+        function applyTheme(themeValue) {
+            // Tailwind: drive dark mode with the `dark` class on <html>.
+            const html = document.documentElement;
+            const shouldBeDark = themeValue === "dark" || (themeValue === "system" && systemPrefersDark());
+            html.classList.toggle("dark", shouldBeDark);
+        }
+
+        function initTheme() {
+            const saved = localStorage.getItem("theme") || "system";
+            if (themeSelect) themeSelect.value = saved;
+            applyTheme(saved);
+
+            if (themeSelect) {
+                themeSelect.addEventListener("change", () => {
+                    const next = themeSelect.value;
+                    localStorage.setItem("theme", next);
+                    applyTheme(next);
+                });
+            }
+        }
+
+        initTheme();
+
+        function checkedAsInt(id) {
+            return document.getElementById(id).checked ? 1 : 0;
+        }
+
+        function setResult(html) {
+            resultCard.innerHTML = html;
+            resultCard.classList.remove("fade-in");
+            // force reflow to restart animation
+            void resultCard.offsetWidth;
+            resultCard.classList.add("fade-in");
+        }
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            skillHint.classList.remove("text-indigo-100");
+            skillHint.classList.add("text-slate-600");
+
+            const payload = {
+                job_title: document.getElementById("job_title").value,
+                education: document.getElementById("education").value,
+                years_exp: Number(document.getElementById("years_exp").value),
+                experience_level: document.getElementById("experience_level").value,
+                company_type: document.getElementById("company_type").value,
+                country: document.getElementById("country").value,
+                remote_type: document.getElementById("remote_type").value,
+                skills_python: checkedAsInt("skills_python"),
+                skills_sql: checkedAsInt("skills_sql"),
+                skills_ml: checkedAsInt("skills_ml"),
+                skills_deep: checkedAsInt("skills_deep"),
+                skills_cloud: checkedAsInt("skills_cloud")
+            };
+
+            const skillsSelected =
+                payload.skills_python + payload.skills_sql + payload.skills_ml + payload.skills_deep + payload.skills_cloud;
+
+            // Basic client-side validation for better UX
+            if (!payload.job_title || !payload.education || !payload.experience_level || !payload.company_type || !payload.country || !payload.remote_type) {
+                setResult('<div class="rounded-xl bg-white/70 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/40 p-4"><p class="text-slate-800 dark:text-indigo-100 text-sm">Please complete all required fields.</p></div>');
+                return;
+            }
+
+            if (!Number.isFinite(payload.years_exp) || payload.years_exp < 0 || payload.years_exp > 60) {
+                setResult('<div class="rounded-xl bg-white/70 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/40 p-4"><p class="text-slate-800 dark:text-indigo-100 text-sm">Years of experience must be between 0 and 60.</p></div>');
+                return;
+            }
+
+            if (skillsSelected < 1) {
+                setResult('<div class="rounded-xl bg-white/70 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/40 p-4"><p class="text-slate-800 dark:text-indigo-100 text-sm">Select at least one skill to continue.</p></div>');
+                return;
+            }
+
+            // Loading state
+            submitBtn.disabled = true;
+            const oldBtnText = submitBtn.textContent;
+            submitBtn.innerHTML = '<span class="spinner mr-3"></span>Calculating...';
+            setResult('<p class="text-slate-800 dark:text-indigo-100 text-sm">Calculating prediction...</p>');
+
+            try {
+                const response = await fetch("/predict", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || "Prediction failed.");
+                }
+
+                const salary = Number(data.predicted_salary).toLocaleString();
+                setResult(`
+                    <div class="rounded-xl bg-white/70 dark:bg-slate-900/35 border border-slate-200/70 dark:border-slate-800/40 p-4">
+                        <p class="text-slate-800 dark:text-indigo-100 text-xs uppercase tracking-wide">Estimated Salary</p>
+                        <p class="mt-2 text-3xl font-bold">$${salary}</p>
+                        <p class="text-slate-800 dark:text-indigo-100 text-sm mt-1">Model-driven estimate based on your inputs.</p>
+                    </div>
+                `);
+            } catch (error) {
+                setResult(`
+                    <div class="rounded-xl bg-red-50/70 dark:bg-red-500/15 border border-red-200/70 dark:border-red-200/20 p-4">
+                        <p class="text-red-800 dark:text-red-100 text-sm">${error.message}</p>
+                    </div>
+                `);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = oldBtnText;
+            }
+        });
+    </script>
+</body>
+</html>
